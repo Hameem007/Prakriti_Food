@@ -19,6 +19,7 @@ for _p in ("postgres://", "postgresql://"):
     if DATABASE_URL.startswith(_p):
         DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_p):]
         break
+DB_SCHEMA = os.getenv("DB_SCHEMA", "").strip()  # Postgres only
 DEBUG = os.getenv("DEBUG", "true").lower() in ("1", "true", "yes")
 JWT_SECRET = os.getenv("JWT_SECRET", "prakriti-dev-secret-change-me")
 JWT_EXPIRE_DAYS = int(os.getenv("JWT_EXPIRE_DAYS", "30"))

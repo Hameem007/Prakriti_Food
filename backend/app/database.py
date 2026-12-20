@@ -6,6 +6,16 @@ class Base(DeclarativeBase):
     pass
 
 kwargs = {"connect_args": {"check_same_thread": False}} if config.DATABASE_URL.startswith("sqlite") else {"pool_pre_ping": True}
+if config.DB_SCHEMA and not config.DATABASE_URL.startswith("sqlite"):
+    # Keep every table in its own Postgres schema, so the app can share a
+    # database with other projects without touching their tables.
+    if not config.DB_SCHEMA.replace("_", "").isalnum():
+        raise ValueError("DB_SCHEMA must be letters, digits or _")
+    _boot = create_engine(config.DATABASE_URL, pool_pre_ping=True)
+    with _boot.begin() as _c:
+        _c.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{config.DB_SCHEMA}"'))
+    _boot.dispose()
+    kwargs["connect_args"] = {"options": f"-csearch_path={config.DB_SCHEMA}"}
 engine = create_engine(config.DATABASE_URL, **kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
