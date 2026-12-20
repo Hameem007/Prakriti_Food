@@ -1,0 +1,25 @@
+# Render Blueprint: FastAPI backend + free Postgres.
+services:
+  - type: web
+    name: prakriti-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m app.seed_if_empty && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        fromDatabase:
+          name: prakriti-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEBUG
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false
+databases:
+  - name: prakriti-db
+    plan: free

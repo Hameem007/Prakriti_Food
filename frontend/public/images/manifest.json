@@ -1,0 +1,464 @@
+{
+  "brand": "Prakriti",
+  "note": "57 slots: original generated photography (some reused from the Harvest Food build, some generated for Prakriti, 4 blog crops). No reference-site photos, logos or banners; blank/leaf labels, Bengali text is HTML overlay. Honest QA scope: images were spot-checked in rendered QA screenshots (home, collection, PDP, modals, blog, Hakim, mobile) and mismatched promo/blog/gallery assignments were fixed; not every one of the 57 files was individually inspected at full resolution, and 38 product photos are shared across 112 products. Replace with real product photography before launch.",
+  "count": 57,
+  "missing": [],
+  "slots": {
+    "hero/hero-1.jpg": {
+      "path": "/images/hero/hero-1.jpg",
+      "source": "reused: harvest-food/hero/hero-1.jpg (original generated)",
+      "subject": "hero campaign 1",
+      "width": 1600,
+      "height": 500,
+      "bytes": 109127
+    },
+    "hero/hero-2.jpg": {
+      "path": "/images/hero/hero-2.jpg",
+      "source": "reused: harvest-food/hero/hero-2.jpg (original generated)",
+      "subject": "hero campaign 2",
+      "width": 1600,
+      "height": 500,
+      "bytes": 93906
+    },
+    "hero/hero-3.jpg": {
+      "path": "/images/hero/hero-3.jpg",
+      "source": "reused: harvest-food/hero/hero-3.jpg (original generated)",
+      "subject": "hero campaign 3",
+      "width": 1600,
+      "height": 500,
+      "bytes": 134432
+    },
+    "hero/hero-4.jpg": {
+      "path": "/images/hero/hero-4.jpg",
+      "source": "reused: harvest-food/hero/hero-4.jpg (original generated)",
+      "subject": "hero campaign 4",
+      "width": 1600,
+      "height": 500,
+      "bytes": 101044
+    },
+    "hero/hero-5.jpg": {
+      "path": "/images/hero/hero-5.jpg",
+      "source": "generated (original, no text)",
+      "subject": "natural food harvest table, deep green, left space for Bengali overlay",
+      "width": 1020,
+      "height": 572,
+      "bytes": 94039
+    },
+    "hero/hakim.jpg": {
+      "path": "/images/hero/hakim.jpg",
+      "source": "generated (original, no text)",
+      "subject": "Unani hakim consultation, warm deep-green clinic, left space for overlay",
+      "width": 1408,
+      "height": 1024,
+      "bytes": 192560
+    },
+    "banners/promo-1.jpg": {
+      "path": "/images/banners/promo-1.jpg",
+      "source": "generated (original, no text)",
+      "subject": "honey drizzle and honeycomb, left space for overlay",
+      "width": 1020,
+      "height": 572,
+      "bytes": 57428
+    },
+    "banners/promo-2.jpg": {
+      "path": "/images/banners/promo-2.jpg",
+      "source": "generated (original, no text)",
+      "subject": "mango orchard baskets",
+      "width": 1020,
+      "height": 572,
+      "bytes": 124584
+    },
+    "banners/promo-3.jpg": {
+      "path": "/images/banners/promo-3.jpg",
+      "source": "generated (original, no text)",
+      "subject": "herbal wellness, brass mortar, deep green",
+      "width": 1020,
+      "height": 572,
+      "bytes": 95866
+    },
+    "products/honey-1.jpg": {
+      "path": "/images/products/honey-1.jpg",
+      "source": "reused: harvest-food/products/honey-1.jpg (original generated)",
+      "subject": "honey 1",
+      "width": 800,
+      "height": 800,
+      "bytes": 55668
+    },
+    "products/honey-2.jpg": {
+      "path": "/images/products/honey-2.jpg",
+      "source": "reused: harvest-food/products/honey-2.jpg (original generated)",
+      "subject": "honey 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 58498
+    },
+    "products/ghee-1.jpg": {
+      "path": "/images/products/ghee-1.jpg",
+      "source": "reused: harvest-food/products/ghee-1.jpg (original generated)",
+      "subject": "ghee 1",
+      "width": 800,
+      "height": 800,
+      "bytes": 43225
+    },
+    "products/ghee-2.jpg": {
+      "path": "/images/products/ghee-2.jpg",
+      "source": "reused: harvest-food/products/ghee-2.jpg (original generated)",
+      "subject": "ghee 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 47148
+    },
+    "products/mustard-oil.jpg": {
+      "path": "/images/products/mustard-oil.jpg",
+      "source": "reused: harvest-food/products/mustard-oil.jpg (original generated)",
+      "subject": "mustard oil",
+      "width": 800,
+      "height": 800,
+      "bytes": 50290
+    },
+    "products/oil-2.jpg": {
+      "path": "/images/products/oil-2.jpg",
+      "source": "reused: harvest-food/products/oil-2.jpg (original generated)",
+      "subject": "oil 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 40851
+    },
+    "products/gur-1.jpg": {
+      "path": "/images/products/gur-1.jpg",
+      "source": "reused: harvest-food/products/gur-1.jpg (original generated)",
+      "subject": "gur 1",
+      "width": 800,
+      "height": 800,
+      "bytes": 72755
+    },
+    "products/gur-2.jpg": {
+      "path": "/images/products/gur-2.jpg",
+      "source": "reused: harvest-food/products/gur-2.jpg (original generated)",
+      "subject": "gur 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 58049
+    },
+    "products/dates-1.jpg": {
+      "path": "/images/products/dates-1.jpg",
+      "source": "reused: harvest-food/products/dates-1.jpg (original generated)",
+      "subject": "dates 1",
+      "width": 800,
+      "height": 800,
+      "bytes": 71189
+    },
+    "products/dates-2.jpg": {
+      "path": "/images/products/dates-2.jpg",
+      "source": "reused: harvest-food/products/dates-2.jpg (original generated)",
+      "subject": "dates 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 54749
+    },
+    "products/nuts.jpg": {
+      "path": "/images/products/nuts.jpg",
+      "source": "reused: harvest-food/products/nuts.jpg (original generated)",
+      "subject": "nuts",
+      "width": 800,
+      "height": 800,
+      "bytes": 64126
+    },
+    "products/seeds.jpg": {
+      "path": "/images/products/seeds.jpg",
+      "source": "reused: harvest-food/products/seeds.jpg (original generated)",
+      "subject": "seeds",
+      "width": 800,
+      "height": 800,
+      "bytes": 53673
+    },
+    "products/chia.jpg": {
+      "path": "/images/products/chia.jpg",
+      "source": "reused: harvest-food/products/chia.jpg (original generated)",
+      "subject": "chia",
+      "width": 800,
+      "height": 800,
+      "bytes": 59318
+    },
+    "products/moringa.jpg": {
+      "path": "/images/products/moringa.jpg",
+      "source": "reused: harvest-food/products/moringa.jpg (original generated)",
+      "subject": "moringa",
+      "width": 800,
+      "height": 800,
+      "bytes": 55439
+    },
+    "products/tea.jpg": {
+      "path": "/images/products/tea.jpg",
+      "source": "reused: harvest-food/products/tea.jpg (original generated)",
+      "subject": "tea",
+      "width": 800,
+      "height": 800,
+      "bytes": 51065
+    },
+    "products/turmeric.jpg": {
+      "path": "/images/products/turmeric.jpg",
+      "source": "reused: harvest-food/products/turmeric.jpg (original generated)",
+      "subject": "turmeric",
+      "width": 800,
+      "height": 800,
+      "bytes": 50910
+    },
+    "products/chilli.jpg": {
+      "path": "/images/products/chilli.jpg",
+      "source": "reused: harvest-food/products/chilli.jpg (original generated)",
+      "subject": "chilli",
+      "width": 800,
+      "height": 800,
+      "bytes": 57000
+    },
+    "products/cumin.jpg": {
+      "path": "/images/products/cumin.jpg",
+      "source": "reused: harvest-food/products/cumin.jpg (original generated)",
+      "subject": "cumin",
+      "width": 800,
+      "height": 800,
+      "bytes": 58802
+    },
+    "products/garam-masala.jpg": {
+      "path": "/images/products/garam-masala.jpg",
+      "source": "reused: harvest-food/products/garam-masala.jpg (original generated)",
+      "subject": "garam masala",
+      "width": 800,
+      "height": 800,
+      "bytes": 55666
+    },
+    "products/spices-2.jpg": {
+      "path": "/images/products/spices-2.jpg",
+      "source": "reused: harvest-food/products/spices-2.jpg (original generated)",
+      "subject": "spices 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 52227
+    },
+    "products/combo.jpg": {
+      "path": "/images/products/combo.jpg",
+      "source": "reused: harvest-food/products/combo.jpg (original generated)",
+      "subject": "combo",
+      "width": 800,
+      "height": 800,
+      "bytes": 60865
+    },
+    "products/gift-box.jpg": {
+      "path": "/images/products/gift-box.jpg",
+      "source": "reused: harvest-food/products/gift-box.jpg (original generated)",
+      "subject": "gift box",
+      "width": 800,
+      "height": 800,
+      "bytes": 83301
+    },
+    "products/rice.jpg": {
+      "path": "/images/products/rice.jpg",
+      "source": "reused: harvest-food/products/rice.jpg (original generated)",
+      "subject": "rice",
+      "width": 800,
+      "height": 800,
+      "bytes": 48893
+    },
+    "products/grain.jpg": {
+      "path": "/images/products/grain.jpg",
+      "source": "reused: harvest-food/products/grain.jpg (original generated)",
+      "subject": "grain",
+      "width": 800,
+      "height": 800,
+      "bytes": 57317
+    },
+    "products/butter.jpg": {
+      "path": "/images/products/butter.jpg",
+      "source": "reused: harvest-food/products/butter.jpg (original generated)",
+      "subject": "butter",
+      "width": 800,
+      "height": 800,
+      "bytes": 36808
+    },
+    "products/dry-fish.jpg": {
+      "path": "/images/products/dry-fish.jpg",
+      "source": "reused: harvest-food/products/dry-fish.jpg (original generated)",
+      "subject": "dry fish",
+      "width": 800,
+      "height": 800,
+      "bytes": 95338
+    },
+    "products/pickle-1.jpg": {
+      "path": "/images/products/pickle-1.jpg",
+      "source": "reused: harvest-food/products/pickle-1.jpg (original generated)",
+      "subject": "pickle 1",
+      "width": 800,
+      "height": 800,
+      "bytes": 59264
+    },
+    "products/pickle-2.jpg": {
+      "path": "/images/products/pickle-2.jpg",
+      "source": "reused: harvest-food/products/pickle-2.jpg (original generated)",
+      "subject": "pickle 2",
+      "width": 800,
+      "height": 800,
+      "bytes": 58195
+    },
+    "products/saffron.jpg": {
+      "path": "/images/products/saffron.jpg",
+      "source": "generated (original, no text)",
+      "subject": "saffron vial and brass dish",
+      "width": 636,
+      "height": 636,
+      "bytes": 55722
+    },
+    "products/herbs.jpg": {
+      "path": "/images/products/herbs.jpg",
+      "source": "generated (original, no text)",
+      "subject": "dried Unani herbs jar",
+      "width": 636,
+      "height": 636,
+      "bytes": 59390
+    },
+    "products/mango.jpg": {
+      "path": "/images/products/mango.jpg",
+      "source": "generated (original, no text)",
+      "subject": "basket of ripe Himsagar mangoes",
+      "width": 636,
+      "height": 636,
+      "bytes": 70436
+    },
+    "products/mango-dried.jpg": {
+      "path": "/images/products/mango-dried.jpg",
+      "source": "generated (original, no text)",
+      "subject": "dried mango pouch and slices",
+      "width": 636,
+      "height": 636,
+      "bytes": 46716
+    },
+    "products/hakim-herbal.jpg": {
+      "path": "/images/products/hakim-herbal.jpg",
+      "source": "generated (original, no text)",
+      "subject": "herbal hakim remedy jar and mortar",
+      "width": 636,
+      "height": 636,
+      "bytes": 59536
+    },
+    "products/wellness.jpg": {
+      "path": "/images/products/wellness.jpg",
+      "source": "generated (original, no text)",
+      "subject": "herbal tonic jar and seeds",
+      "width": 636,
+      "height": 636,
+      "bytes": 58746
+    },
+    "products/black-seed.jpg": {
+      "path": "/images/products/black-seed.jpg",
+      "source": "generated (original, no text)",
+      "subject": "black cumin seeds jar",
+      "width": 764,
+      "height": 764,
+      "bytes": 88843
+    },
+    "products/ashwagandha.jpg": {
+      "path": "/images/products/ashwagandha.jpg",
+      "source": "generated (original, no text)",
+      "subject": "ashwagandha powder and roots",
+      "width": 764,
+      "height": 764,
+      "bytes": 85564
+    },
+    "products/protein.jpg": {
+      "path": "/images/products/protein.jpg",
+      "source": "generated (original, no text)",
+      "subject": "natural protein pouch, almonds, chickpeas",
+      "width": 764,
+      "height": 764,
+      "bytes": 72197
+    },
+    "products/shilajit.jpg": {
+      "path": "/images/products/shilajit.jpg",
+      "source": "generated (original, no text)",
+      "subject": "shilajit resin jar",
+      "width": 764,
+      "height": 764,
+      "bytes": 80516
+    },
+    "story/story-1.jpg": {
+      "path": "/images/story/story-1.jpg",
+      "source": "reused: harvest-food/story/story-1.jpg (original generated)",
+      "subject": "brand story 1",
+      "width": 720,
+      "height": 900,
+      "bytes": 147563
+    },
+    "story/story-2.jpg": {
+      "path": "/images/story/story-2.jpg",
+      "source": "reused: harvest-food/story/story-2.jpg (original generated)",
+      "subject": "brand story 2",
+      "width": 720,
+      "height": 900,
+      "bytes": 125048
+    },
+    "story/story-3.jpg": {
+      "path": "/images/story/story-3.jpg",
+      "source": "reused: harvest-food/story/story-3.jpg (original generated)",
+      "subject": "brand story 3",
+      "width": 720,
+      "height": 900,
+      "bytes": 144146
+    },
+    "story/story-4.jpg": {
+      "path": "/images/story/story-4.jpg",
+      "source": "reused: harvest-food/story/story-4.jpg (original generated)",
+      "subject": "brand story 4",
+      "width": 720,
+      "height": 900,
+      "bytes": 166964
+    },
+    "story/story-5.jpg": {
+      "path": "/images/story/story-5.jpg",
+      "source": "reused: harvest-food/story/story-5.jpg (original generated)",
+      "subject": "brand story 5",
+      "width": 720,
+      "height": 900,
+      "bytes": 104403
+    },
+    "store/flagship.jpg": {
+      "path": "/images/store/flagship.jpg",
+      "source": "reused: harvest-food/store/flagship.jpg (original generated)",
+      "subject": "flagship store",
+      "width": 900,
+      "height": 1125,
+      "bytes": 183555
+    },
+    "blog/blog-1.jpg": {
+      "path": "/images/blog/blog-1.jpg",
+      "source": "derived crop: harvest-food/story/story-1.jpg",
+      "subject": "blog article 1",
+      "width": 720,
+      "height": 405,
+      "bytes": 76956
+    },
+    "blog/blog-2.jpg": {
+      "path": "/images/blog/blog-2.jpg",
+      "source": "derived crop: harvest-food/story/story-2.jpg",
+      "subject": "blog article 2",
+      "width": 720,
+      "height": 405,
+      "bytes": 67255
+    },
+    "blog/blog-3.jpg": {
+      "path": "/images/blog/blog-3.jpg",
+      "source": "derived crop: harvest-food/story/story-3.jpg",
+      "subject": "blog article 3",
+      "width": 720,
+      "height": 405,
+      "bytes": 63223
+    },
+    "blog/blog-4.jpg": {
+      "path": "/images/blog/blog-4.jpg",
+      "source": "derived crop: harvest-food/story/story-5.jpg",
+      "subject": "blog article 4",
+      "width": 720,
+      "height": 405,
+      "bytes": 53469
+    }
+  }
+}
