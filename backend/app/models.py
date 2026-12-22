@@ -63,6 +63,7 @@ class OTPCode(Base):
     id = Column(Integer, primary_key=True)
     phone = Column(String(30), index=True); code_hash = Column(String(100))
     expires_at = Column(DateTime); used = Column(Boolean, default=False)
+    attempts = Column(Integer, default=0)  # wrong guesses; the code dies at 5
     created_at = Column(DateTime, default=now)
 
 class Order(Base):

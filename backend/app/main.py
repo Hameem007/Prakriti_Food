@@ -142,10 +142,10 @@ def current(request, db, required=True, admin=False):
     auth = request.headers.get("authorization", "")
     payload = decode_token(auth[7:]) if auth.lower().startswith("bearer ") else None
     user = db.get(m.User, int(payload["sub"])) if payload else None
-    if admin and (not user or user.role != "admin"):
-        raise HTTPException(403, "Admin only")
-    if required and not user:
+    if (required or admin) and not user:
         raise HTTPException(401, "Sign in required")
+    if admin and user.role != "admin":
+        raise HTTPException(403, "Admin only")
     return user
 
 def user_out(u):
@@ -305,9 +305,11 @@ def compute_quote(db, items, zone=None, method=None, coupon_code=None):
         v = db.get(m.Variant, int(it["variant_id"])) if it.get("variant_id") else None
         if v is None and it.get("product_id"):
             p = db.get(m.Product, int(it["product_id"])); v = default_variant(db, p) if p else None
-        if v is None:
+        if v is None or v.product is None:
             raise HTTPException(400, f"Unknown variant: {it.get('variant_id')}")
         p = v.product
+        if not p.active:
+            raise HTTPException(400, f"{p.title_bn} | {p.title_en} is no longer available")
         lines.append({"variant_id": v.id, "product_id": p.id, "product_slug": p.slug,
                       "title": f"{p.title_bn} | {p.title_en}", "weight": v.weight,
                       "weight_bn": v.weight_bn, "price": n(v.price), "qty": qty,
@@ -472,12 +474,21 @@ def create_order(request: Request, data: dict = Body(...), db: Session = Depends
     months = data.get("auto_reorder_months")
     if months is not None and int(months) not in (1, 2, 3):
         raise HTTPException(400, "auto_reorder_months must be 1, 2 or 3")
+    if zone not in ZONES:
+        raise HTTPException(400, f"Unknown shipping zone: {zone}")
+    if method not in METHODS:
+        raise HTTPException(400, f"Unknown payment method: {method}")
+    if not truthy(sget(db, f"payment.{method}_enabled", "true")):
+        raise HTTPException(400, "This payment method is not available right now")
     q = compute_quote(db, data["items"], zone, method, data.get("coupon"))
     if q["coupon_error"] and data.get("coupon"):
         raise HTTPException(400, q["coupon_error"])
+    wanted = Counter()  # the same variant on two lines must share its stock
+    for line in q["items"]:
+        wanted[line["variant_id"]] += line["qty"]
     for line in q["items"]:
         v = db.get(m.Variant, line["variant_id"])
-        if v.stock < line["qty"]:
+        if v.stock < wanted[v.id]:
             raise HTTPException(409, f"Not enough stock for {line['title']} ({line['weight']})")
 
     phone = norm_phone(data["mobile"])
@@ -532,8 +543,12 @@ def create_order(request: Request, data: dict = Body(...), db: Session = Depends
 
 @app.get("/api/orders/track")
 def track(order_number: str, phone: str | None = None, db: Session = Depends(get_db)):
-    o = db.scalar(select(m.Order).where(func.upper(m.Order.order_number) == order_number.strip().upper()))
-    if not o or (phone and norm_phone(phone) != norm_phone(o.mobile)):
+    # The phone is required: order numbers are short and guessable, and the
+    # response carries the customer's name, phone and address.
+    if not norm_phone(phone):
+        raise HTTPException(400, "Enter the mobile number used for this order")
+    o = db.scalar(select(m.Order).where(func.upper(m.Order.order_number) == order_number.strip().lstrip("#").upper()))
+    if not o or norm_phone(phone) != norm_phone(o.mobile):
         raise HTTPException(404, "Order not found")
     # 4-stage stepper (Ordered / Processing / Under Delivery / Delivered);
     # tracking_events (in order_out) is the detailed courier timeline.
@@ -550,11 +565,18 @@ def track(order_number: str, phone: str | None = None, db: Session = Depends(get
         for j, (s, label, bn) in enumerate(steps)]}
 
 # ---------- OTP auth / account ----------
+OTP_COOLDOWN = 20        # seconds between two codes for one phone
+OTP_MAX_ATTEMPTS = 5     # wrong guesses before a code is burned
+
 @app.post("/api/auth/otp/request")
 def otp_request(data: dict = Body(...), db: Session = Depends(get_db)):
     phone = norm_phone(data.get("phone") or data.get("mobile"))
     if len(phone) < 11:
         raise HTTPException(400, "A valid 11-digit mobile number is required")
+    last = db.scalar(select(m.OTPCode).where(m.OTPCode.phone == phone)
+                     .order_by(m.OTPCode.id.desc()))
+    if last and last.created_at and (utcnow() - last.created_at).total_seconds() < OTP_COOLDOWN:
+        raise HTTPException(429, "Please wait a few seconds before asking for a new code")
     length = int(num(db, "otp.length", 4)); minutes = int(num(db, "otp.expiry_minutes", 5))
     code = "".join(secrets.choice("0123456789") for _ in range(length))
     db.add(m.OTPCode(phone=phone, code_hash=hash_code(code),
@@ -571,7 +593,13 @@ def otp_verify(data: dict = Body(...), db: Session = Depends(get_db)):
     phone = norm_phone(data.get("phone") or data.get("mobile"))
     row = db.scalar(select(m.OTPCode).where(m.OTPCode.phone == phone, m.OTPCode.used == False)  # noqa: E712
                     .order_by(m.OTPCode.id.desc()))
-    if not row or row.expires_at < utcnow() or row.code_hash != hash_code(str(data.get("code", ""))):
+    if not row or row.expires_at < utcnow() or (row.attempts or 0) >= OTP_MAX_ATTEMPTS:
+        raise HTTPException(401, "Invalid or expired code")
+    if row.code_hash != hash_code(str(data.get("code", ""))):
+        row.attempts = (row.attempts or 0) + 1
+        if row.attempts >= OTP_MAX_ATTEMPTS:
+            row.used = True  # too many guesses: the customer must ask for a new code
+        db.commit()
         raise HTTPException(401, "Invalid or expired code")
     row.used = True
     user = db.scalar(select(m.User).where(m.User.phone == phone))
@@ -1131,18 +1159,49 @@ PRODUCT_FIELDS = ("title_bn", "title_en", "image", "images", "short_bn", "short_
                   "description_bn", "description_en", "benefits", "is_combo", "is_new",
                   "is_popular", "is_best_selling", "active", "sort_order", "slug")
 
+def unique_slug(db, model, wanted, own_id=None):
+    base = slugify(wanted or "") or "item"
+    slug, i = base, 2
+    while True:
+        hit = db.scalar(select(model).where(model.slug == slug))
+        if hit is None or hit.id == own_id:
+            return slug
+        slug, i = f"{base}-{i}", i + 1
+
 def apply_product(db, p, data):
+    if data.get("slug"):
+        data = {**data, "slug": unique_slug(db, m.Product, data["slug"], p.id)}
     for f in PRODUCT_FIELDS:
         if data.get(f) is not None:
             setattr(p, f, data[f])
-    slug = data.get("category_slug") or (data.get("category") or {}).get("slug") \
-        if isinstance(data.get("category"), dict) else data.get("category_slug") or data.get("category")
+    cat = data.get("category")
+    slug = data.get("category_slug") or (cat.get("slug") if isinstance(cat, dict) else cat)
     if slug:
-        c = db.scalar(select(m.Category).where(m.Category.slug == slug))
-        if c:
-            p.category_id = c.id
-            if not data.get("categories"):
-                p.categories = [c]
+        c = db.scalar(select(m.Category).where(m.Category.slug == str(slug).strip()))
+        if c is None:
+            raise HTTPException(400, f"Unknown category: {slug}")
+        old_main = p.category_id
+        if not data.get("categories"):
+            # swap only the main listing; keep the others (Popular, Hakim…),
+            # so editing a price never drops a product off other shelves
+            p.categories = [c] + [x for x in p.categories if x.id not in (c.id, old_main)]
+        p.category_id = c.id
+    # The admin form edits price/stock without a variants list: apply them to
+    # the default variant instead of silently dropping them.
+    if data.get("variants") is None and p.variants and any(
+            data.get(k) not in (None, "") for k in ("price", "stock", "compare_at")):
+        dv = default_variant(db, p)
+        try:
+            if data.get("price") not in (None, ""):
+                if float(data["price"]) < 0:
+                    raise HTTPException(400, "Price cannot be negative")
+                dv.price = float(data["price"])
+            if data.get("stock") not in (None, ""):
+                dv.stock = max(0, int(data["stock"]))
+            if data.get("compare_at") not in (None, ""):
+                dv.compare_at = float(data["compare_at"]) or None
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Price and stock must be numbers")
     if data.get("categories"):
         p.categories = [c for c in db.scalars(select(m.Category).where(
             m.Category.slug.in_(data["categories"])))]
@@ -1169,9 +1228,16 @@ def admin_products(request: Request, db: Session = Depends(get_db)):
 @app.post("/api/admin/products", status_code=201)
 def admin_product_create(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
     current(request, db, admin=True)
-    en = data.get("title_en") or data.get("title") or "Untitled"
-    p = m.Product(title_bn=data.get("title_bn") or en, title_en=en,
-                  slug=data.get("slug") or slugify(en), image=data.get("image") or "",
+    en = str(data.get("title_en") or data.get("title") or "").strip()
+    bn = str(data.get("title_bn") or "").strip()
+    if not en and not bn:
+        raise HTTPException(400, "Give the product a title")
+    en = en or bn
+    if not (data.get("category_slug") or data.get("category")):
+        raise HTTPException(400, "Choose a category")
+    p = m.Product(title_bn=bn or en, title_en=en,
+                  slug=unique_slug(db, m.Product, data.get("slug") or en),
+                  image=data.get("image") or "",
                   images=data.get("images") or [], benefits=data.get("benefits") or [],
                   active=True, sort_order=int(data.get("sort_order") or 999))
     db.add(p); db.flush()
@@ -1218,6 +1284,19 @@ def admin_order_patch(oid: int, request: Request, data: dict = Body(...),
         status = norm_status(data["status"], default=None)
         if status is None:
             raise HTTPException(400, "status must be one of " + ", ".join(STATUSES))
+        was = norm_status(o.status)
+        if was != "cancelled" and status == "cancelled":  # put the stock back
+            for i in o.items:
+                v = db.get(m.Variant, i.variant_id) if i.variant_id else None
+                if v is not None:
+                    v.stock += i.qty
+        elif was == "cancelled" and status != "cancelled":  # take it again
+            for i in o.items:
+                v = db.get(m.Variant, i.variant_id) if i.variant_id else None
+                if v is not None:
+                    if v.stock < i.qty:
+                        raise HTTPException(409, f"Not enough stock to restore this order: {i.title} ({i.weight})")
+                    v.stock -= i.qty
         o.status = status  # a v1 "confirmed" is stored as processing
     if data.get("note") is not None:
         o.note = data["note"]
@@ -1287,12 +1366,18 @@ def admin_blog(request: Request, db: Session = Depends(get_db)):
 @app.post("/api/admin/blog", status_code=201)
 def admin_blog_create(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
     current(request, db, admin=True)
-    b = m.BlogPost(slug=data.get("slug") or slugify(data.get("title", "post")),
-                   title=data.get("title", ""), title_bn=data.get("title_bn", ""),
+    if not str(data.get("title") or "").strip() and not str(data.get("title_bn") or "").strip():
+        raise HTTPException(400, "Give the article a title")
+    try:
+        minutes = int(data.get("read_minutes") or 4)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "read_minutes must be a number")
+    b = m.BlogPost(slug=unique_slug(db, m.BlogPost, data.get("slug") or data.get("title") or "post"),
+                   title=data.get("title") or data.get("title_bn") or "", title_bn=data.get("title_bn") or "",
                    excerpt=data.get("excerpt", ""), image=data.get("image", "/images/blog/blog-1.jpg"),
                    category=data.get("category", "Stories"), author=data.get("author", "Prakriti Team"),
                    body_bn=data.get("body_bn", ""), body_en=data.get("body_en", ""),
-                   read_minutes=int(data.get("read_minutes", 4)), active=True)
+                   read_minutes=minutes, active=True)
     db.add(b); db.commit(); return blog_out(b, full=True)
 
 @app.patch("/api/admin/blog/{bid}")
@@ -1300,6 +1385,8 @@ def admin_blog_patch(bid: int, request: Request, data: dict = Body(...), db: Ses
     current(request, db, admin=True); b = db.get(m.BlogPost, bid)
     if not b:
         raise HTTPException(404, "Post not found")
+    if data.get("slug"):
+        data = {**data, "slug": unique_slug(db, m.BlogPost, data["slug"], b.id)}
     for f in BLOG_FIELDS:
         if data.get(f) is not None:
             setattr(b, f, data[f])
@@ -1326,21 +1413,53 @@ def admin_coupons(request: Request, db: Session = Depends(get_db)):
 @app.post("/api/admin/coupons", status_code=201)
 def admin_coupon_create(request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
     current(request, db, admin=True)
-    c = m.Coupon(code=str(data.get("code", "")).upper(), type=data.get("type", "percent"),
-                 value=float(data.get("value", 0)), min_subtotal=float(data.get("min_subtotal", 0)),
-                 description=data.get("description") or "",
-                 expires_at=parse_date(data.get("expires_at")),
-                 active=bool(data.get("active", True)))
+    c = m.Coupon(code="", type="percent", value=0, min_subtotal=0, description="",
+                 expires_at=parse_date(data.get("expires_at")), active=True)
+    apply_coupon(db, c, {"type": "percent", "value": 0, "min_subtotal": 0, **data}, new=True)
     db.add(c); db.commit(); return coupon_out(c)
+
+def apply_coupon(db, c, data, new=False):
+    """Validated coupon fields. A blank or duplicate code, an unknown type or a
+    non-numeric value used to reach the database and come back as a 500."""
+    if new or data.get("code") is not None:
+        code = re.sub(r"\s+", "", str(data.get("code") or "")).upper()
+        if not code:
+            raise HTTPException(400, "Coupon code is required")
+        clash = find_coupon(db, code)
+        if clash is not None and clash.id != c.id:
+            raise HTTPException(400, f"Coupon {code} already exists")
+        c.code = code
+    if data.get("type") is not None:
+        kind = str(data["type"]).strip().lower()
+        kind = {"%": "percent", "percentage": "percent", "amount": "fixed", "flat": "fixed"}.get(kind, kind)
+        if kind not in ("percent", "fixed"):
+            raise HTTPException(400, "Coupon type must be percent or fixed")
+        c.type = kind
+    for f in ("value", "min_subtotal"):
+        if data.get(f) not in (None, ""):
+            try:
+                v = float(data[f])
+            except (TypeError, ValueError):
+                raise HTTPException(400, f"{f} must be a number")
+            if v < 0:
+                raise HTTPException(400, f"{f} cannot be negative")
+            setattr(c, f, v)
+    if (c.value or 0) <= 0:
+        raise HTTPException(400, "Coupon value must be more than 0")
+    if c.type == "percent" and c.value > 100:
+        raise HTTPException(400, "A percent coupon cannot be more than 100%")
+    if data.get("active") is not None:
+        c.active = truthy(data["active"]) if isinstance(data["active"], str) else bool(data["active"])
+    if data.get("description") is not None:
+        c.description = str(data["description"])
+    return c
 
 @app.patch("/api/admin/coupons/{cid}")
 def admin_coupon_patch(cid: int, request: Request, data: dict = Body(...), db: Session = Depends(get_db)):
     current(request, db, admin=True); c = db.get(m.Coupon, cid)
     if not c:
         raise HTTPException(404, "Coupon not found")
-    for f in ("code", "type", "value", "min_subtotal", "active", "description"):
-        if data.get(f) is not None:
-            setattr(c, f, data[f])
+    apply_coupon(db, c, data)
     if "expires_at" in data:  # explicit null clears the expiry
         c.expires_at = parse_date(data.get("expires_at"))
     db.commit(); return coupon_out(c)
@@ -1350,6 +1469,10 @@ def admin_coupon_delete(cid: int, request: Request, db: Session = Depends(get_db
     current(request, db, admin=True); c = db.get(m.Coupon, cid)
     if not c:
         raise HTTPException(404, "Coupon not found")
+    # claims keep their code snapshot; drop the FK first or Postgres refuses
+    for claim in db.scalars(select(m.CouponClaim).where(m.CouponClaim.coupon_id == c.id)):
+        claim.coupon_id = None
+    db.flush()
     db.delete(c); db.commit(); return {"ok": True}
 
 @app.get("/")

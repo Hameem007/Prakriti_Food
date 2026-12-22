@@ -37,6 +37,7 @@ def db_kind():
 _ADDED_COLUMNS = {
     "orders": {"updated_at": "datetime"},
     "coupons": {"description": "text", "expires_at": "datetime"},
+    "otp_codes": {"attempts": "int"},
 }
 
 def ensure_added_columns():
@@ -44,7 +45,7 @@ def ensure_added_columns():
     insp = inspect(engine)
     existing_tables = set(insp.get_table_names())
     stamp = "TIMESTAMP" if engine.dialect.name == "postgresql" else "DATETIME"
-    types = {"datetime": stamp, "text": "TEXT"}
+    types = {"datetime": stamp, "text": "TEXT", "int": "INTEGER DEFAULT 0"}
     with engine.begin() as conn:
         for table, columns in _ADDED_COLUMNS.items():
             if table not in existing_tables:

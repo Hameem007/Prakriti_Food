@@ -9,7 +9,8 @@ export function PDP({slug}:{slug:string}){
  const {data:p,err,loading,retry}=useFetch<Product>(()=>api(`/products/${slug}`),[slug]);
  const [sel,setSel]=useState<Variant|null>(null);const [qty,setQty]=useState(1);const [img,setImg]=useState(0);const [full,setFull]=useState(false);
  const [recent,setRecent]=useState<Product[]>([]);const s=useStore();
- useEffect(()=>{if(!p)return;const v=p.variants?.find(x=>x.is_default)||p.variants?.[p.variants.length-1];setSel(v||null);setImg(0);setQty(1);
+ useEffect(()=>{if(!p)return;const want=p.variants?.find(x=>x.is_default)||p.variants?.[p.variants.length-1];
+  const v=want&&want.stock<=0?([...(p.variants||[])].reverse().find(x=>x.stock>0)||want):want;setSel(v||null);setImg(0);setQty(1);
   try{const prev:string[]=JSON.parse(localStorage.getItem("prakriti_recent")||"[]");
    localStorage.setItem("prakriti_recent",JSON.stringify([p.slug,...prev.filter(x=>x!==p.slug)].slice(0,10)));
    const others=prev.filter(x=>x!==p.slug).slice(0,5);
@@ -51,14 +52,14 @@ export function PDP({slug}:{slug:string}){
       {out&&<span className="bn bg-ink/8 text-ink/60 text-[12.5px] font-bold px-3 py-1 rounded-full">স্টক শেষ</span>}</div>
      {p.variants?.length>0&&<div className="mt-7">
       <p className="font-bold text-deep text-[15px]">Select Weight <span className="bn text-ink/45 font-medium">· ওজন বাছুন</span></p>
-      <div className="flex flex-wrap gap-2.5 mt-3.5">{p.variants.map(x=><button key={x.id} disabled={x.stock<=0} onClick={()=>setSel(x)}
+      <div className="flex flex-wrap gap-2.5 mt-3.5">{p.variants.map(x=><button key={x.id} disabled={x.stock<=0} onClick={()=>{setSel(x);setQty(q=>Math.max(1,Math.min(q,x.stock)))}}
        className={`bn px-5 py-3 rounded-[10px] border-2 font-semibold text-[14.5px] transition disabled:opacity-40 disabled:line-through ${v?.id===x.id?"border-bright bg-mint text-deep shadow-[0_0_0_3px_#3fa34d1c]":"border-line bg-white hover:border-mustard"}`}>
        {x.weight_bn||x.weight}<span className="block text-[11.5px] font-bold text-sale mt-0.5">{taka(x.price)}</span></button>)}</div></div>}
      <div className="mt-7"><p className="font-bold text-deep text-[15px] mb-3">Quantity <span className="bn text-ink/45 font-medium">· পরিমাণ</span></p>
       <div className="flex gap-2">
        <button onClick={()=>setQty(Math.max(1,qty-1))} className="w-12 h-12 border-2 border-line rounded-[10px] font-bold text-lg bg-white hover:border-mustard">−</button>
        <span className="w-16 h-12 border-2 border-line rounded-[10px] grid place-items-center font-extrabold text-deep bg-cream">{qty}</span>
-       <button onClick={()=>setQty(qty+1)} className="w-12 h-12 border-2 border-line rounded-[10px] font-bold text-lg bg-white hover:border-mustard">+</button>
+       <button disabled={!!v&&qty>=v.stock} onClick={()=>setQty(qty+1)} className="disabled:opacity-40 w-12 h-12 border-2 border-line rounded-[10px] font-bold text-lg bg-white hover:border-mustard">+</button>
        <span className="bn self-center text-sm text-ink/55 ml-2">মোট <b className="text-deep">{taka(price*qty)}</b></span></div></div>
      <div className="grid sm:grid-cols-2 gap-3 mt-8">
       <button disabled={out} onClick={()=>act(false)} className="h-14 rounded-[10px] bg-white border-2 border-ink font-bold text-ink flex items-center justify-center gap-2.5 hover:bg-cream disabled:opacity-40"><Icon n="cart" s={19}/>Add to Cart</button>

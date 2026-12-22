@@ -13,7 +13,11 @@ export const bnNum = (n:number|string) => String(n).replace(/\d/g,d=>"০১২�
 export async function api<T=any>(path:string, init?:RequestInit, token?:string|null): Promise<T> {
   const r = await fetch(API+path, { ...init, headers:{ "Content-Type":"application/json", ...(token?{Authorization:`Bearer ${token}`}:{}), ...(init?.headers||{}) }, cache:"no-store" });
   const data = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error((data as any)?.detail?.toString?.() || (data as any)?.message || `Request failed (${r.status})`);
+  if(!r.ok){
+    const d=(data as any)?.detail;
+    const msg=Array.isArray(d)?d.map((x:any)=>x?.msg||String(x)).join("; "):(d?.toString?.()||(data as any)?.message||`Request failed (${r.status})`);
+    throw Object.assign(new Error(msg),{status:r.status});
+  }
   return data as T;
 }
 export const post = (p:string,body:unknown,token?:string|null)=>api(p,{method:"POST",body:JSON.stringify(body)},token);

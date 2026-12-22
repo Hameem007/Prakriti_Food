@@ -222,7 +222,7 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<any>(null); const [err, setErr] = useState(""); const [n, setN] = useState(0);
   useEffect(() => { if (!s.token) { setMe(null); return; } let on = true; setErr("");
     api<any>("/me", undefined, s.token).then(d => on && setMe(d)).catch(e => { if (!on) return;
-      /401|403|unauthor|invalid|expired|credentials/i.test(e.message || "") ? s.setToken(null) : setErr(e.message || "Session expired"); });
+      e?.status === 401 || e?.status === 403 ? s.setToken(null) : setErr(e.message || "Session expired"); });
     return () => { on = false; }; }, [s.token, n]); // eslint-disable-line
   if (!ready) return <div className="bg-[#f7faf7] -mb-20 pb-24"><div className="max-w-[1280px] mx-auto px-4 md:px-6 py-8"><Skel n={2} h={220}/></div></div>;
   if (!s.token) return <Login/>;
@@ -711,10 +711,10 @@ export function Tracking({ initial = "" }: { initial?: string }) {
     <SectionHead icon="truck" title="Order Tracking" sub="অর্ডার নম্বর আর মোবাইল নম্বর দিলেই অবস্থা দেখতে পাবেন"/>
     <form className={`${CARD} !rounded-[20px] p-6 md:p-7 grid sm:grid-cols-[1fr_1fr_auto] gap-3.5`}
       onSubmit={async e => { e.preventDefault(); setGErr(""); setGuest(null); setGBusy(true);
-        try { setGuest(await api(`/orders/track?order_number=${encodeURIComponent(q.trim())}${gPhone ? `&phone=${encodeURIComponent(gPhone.trim())}` : ""}`)); }
+        try { setGuest(await api(`/orders/track?order_number=${encodeURIComponent(q.trim().replace(/^#/, ""))}&phone=${encodeURIComponent(gPhone.trim())}`)); }
         catch (x: any) { setGErr(x.message || "অর্ডার পাওয়া যায়নি। নম্বরটি মিলিয়ে দেখুন।"); } finally { setGBusy(false); } }}>
       <div><label className={LB}>অর্ডার নম্বর</label><input required className={IN} value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. PRK123456"/></div>
-      <div><label className={LB}>মোবাইল নম্বর</label><input className={IN} inputMode="tel" value={gPhone} onChange={e => setGPhone(e.target.value)} placeholder="01XXXXXXXXX"/></div>
+      <div><label className={LB}>মোবাইল নম্বর</label><input required className={IN} inputMode="tel" value={gPhone} onChange={e => setGPhone(e.target.value)} placeholder="01XXXXXXXXX"/></div>
       <button disabled={gBusy} className={`${DARK} h-12 px-8 self-end bn`}>{gBusy ? "খোঁজা হচ্ছে…" : "ট্র্যাক করুন"}</button>
     </form>
     {gErr && <p className="bn bg-red-50 border border-red-200 text-order font-semibold rounded-2xl px-5 py-3.5 mt-5 text-sm">{gErr}</p>}

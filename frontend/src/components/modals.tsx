@@ -8,9 +8,12 @@ import { Icon } from "./ui";
 export function VariantPicker({p,onClose,onDone,nested=false}:{p:Product;onClose:()=>void;onDone?:(v:Variant)=>void;nested?:boolean}){
  const {add,setDrawer,setCheckout}=useStore();
  const vars=p.variants?.length?p.variants:[{id:p.id,weight:"Standard",price:p.price,compare_at:p.compare_at,stock:p.in_stock?10:0} as Variant];
- const def=p.matched_variant||vars.find(v=>v.is_default)||vars[vars.length-1];
+ const want=p.matched_variant||vars.find(v=>v.is_default)||vars[vars.length-1];
+ // never preselect a sold-out weight when another one is in stock
+ const def=want.stock>0?want:([...vars].reverse().find(v=>v.stock>0)||want);
  const [sel,setSel]=useState<Variant>(def);
- const act=(buy:boolean)=>{ if(onDone){onDone(sel);return;} add(p,sel,1); onClose(); buy?setCheckout(true):setDrawer(true); };
+ const soldOut=sel.stock<=0;
+ const act=(buy:boolean)=>{ if(soldOut)return; if(onDone){onDone(sel);return;} add(p,sel,1); onClose(); buy?setCheckout(true):setDrawer(true); };
  return <div className="fixed inset-0 z-[100] bg-deeper/60 backdrop-blur-[2px] grid place-items-center p-4" onClick={onClose}>
   <div className="bg-cream w-full max-w-[520px] rounded-[20px] p-6 md:p-7 anim-pop shadow-2xl max-h-[92vh] overflow-auto" onClick={e=>e.stopPropagation()}>
    <div className="flex gap-4">
@@ -26,8 +29,8 @@ export function VariantPicker({p,onClose,onDone,nested=false}:{p:Product;onClose
     {!!v.compare_at&&v.compare_at>v.price&&<span className="line-through text-ink/40 text-sm">{taka(v.compare_at)}</span>}
     <span className="font-bold text-deep">{taka(v.price)}</span></label>})}</div>
    <div className="grid grid-cols-2 gap-3 mt-6">
-    <button onClick={()=>act(false)} className="h-[52px] rounded-[10px] border-2 border-deep text-deep font-bold bg-white hover:bg-mint bn">{nested?"যোগ করুন":"Add to cart"}</button>
-    <button onClick={()=>act(true)} className="btn-m h-[52px] text-[15px]">{nested?"নিশ্চিত করুন":"Buy now"}</button>
+    <button disabled={soldOut} onClick={()=>act(false)} className="h-[52px] rounded-[10px] border-2 border-deep text-deep font-bold bg-white hover:bg-mint bn disabled:opacity-40">{nested?"যোগ করুন":"Add to cart"}</button>
+    <button disabled={soldOut} onClick={()=>act(true)} className="btn-m h-[52px] text-[15px] disabled:opacity-40">{soldOut?"স্টক শেষ":nested?"নিশ্চিত করুন":"Buy now"}</button>
    </div>
   </div></div>;
 }
@@ -86,8 +89,14 @@ export function CheckoutModal(){
  // quote rejects it (e.g. minimum spend) it is dropped silently below.
  useEffect(()=>{ if(!s.checkout){autoTried.current=false;return;}
   if(autoTried.current||!s.token||applied||done||!cart.length)return; autoTried.current=true;
-  api<any>("/me/coupons/auto",undefined,s.token).then(d=>{const c=d?.code; if(c){setCoupon(c);setApplied(c);setAutoCode(c);setShowCoupon(true);}}).catch(()=>{});
+  // pass the subtotal so the server only picks a coupon this cart qualifies for
+  api<any>(`/me/coupons/auto?subtotal=${encodeURIComponent(String(subtotal))}`,undefined,s.token).then(d=>{const c=d?.code; if(c){setCoupon(c);setApplied(c);setAutoCode(c);setShowCoupon(true);}}).catch(()=>{});
  },[s.checkout,s.token,cart.length]); // eslint-disable-line
+ // Signed in? Prefill name, mobile and the default delivery address (never over typed text).
+ useEffect(()=>{if(!s.checkout||!s.token||done)return;
+  api<any>("/me",undefined,s.token).then(me=>setF(x=>({...x,name:x.name||me.name||"",mobile:x.mobile||String(me.phone||"").replace(/^0/,""),
+   address:x.address||me.address||"",email:x.email||me.email||""}))).catch(()=>{});
+ },[s.checkout,s.token]); // eslint-disable-line
  useEffect(()=>{if(s.checkout)api<any>("/settings/public").then(setPub).catch(()=>{})},[s.checkout]);
  // Shipping tiers, fee % and the bKash number come from Admin > Settings
  // (GET /settings/public); the constants above are only an offline fallback.
@@ -100,12 +109,19 @@ export function CheckoutModal(){
   .catch(()=>api<any>("/home").then(d=>setFbt((d.best_selling||[]).filter((x:Product)=>!inCart.has(x.slug)).slice(0,5))).catch(()=>{}))},[s.checkout]); // eslint-disable-line
  const shipFee=SHIP.find(x=>x.id===ship)?.fee||0; const pct=PAY.find(x=>x.id===pay)?.pct||0;
  const localFee=ship&&pay?Math.ceil((subtotal-(q?.discount||0)+shipFee)*pct/100):0;
- const discount=q?.discount||0, fee=q&&q.payment_method===pay&&q.shipping_zone===ship?q.fee:localFee;
- const total=subtotal-discount+shipFee+fee;
+ // The server quote is what the order will charge (live prices, real coupon);
+ // the local numbers only fill the gap while a new quote is on its way.
+ const fresh=!!q&&q.payment_method===(pay||null)&&q.shipping_zone===(ship||null);
+ const discount=q?.discount||0, fee=fresh?q.fee:localFee;
+ const shownSubtotal=fresh?q.subtotal:subtotal;
+ const total=fresh?q.total:subtotal-discount+shipFee+fee;
  useEffect(()=>{if(!s.checkout||!cart.length)return;let on=true;
   post("/checkout/quote",{items:cart.map(i=>({variant_id:i.variant_id,qty:i.qty})),shipping_zone:ship,payment_method:pay,coupon:applied||null})
-   .then(d=>on&&setQ(d)).catch(e=>{if(on){setQ(null);
-    if(applied&&applied===autoCode){setApplied("");setAutoCode("");} else if(applied)setErr(e.message)}});return()=>{on=false}},[s.checkout,cart,ship,pay,applied]); // eslint-disable-line
+   .then(d=>{if(!on)return;setQ(d);
+    // a coupon the quote rejects (unknown, expired, minimum not met) is dropped
+    // here, so the customer sees why now and the order is not refused later
+    if(applied&&d?.coupon_error){if(applied===autoCode){setAutoCode("");}else setErr(`কুপন প্রয়োগ হয়নি: ${d.coupon_error}`);setApplied("");}})
+   .catch(e=>{if(on){setQ(null);setErr(e.message)}});return()=>{on=false}},[s.checkout,cart,ship,pay,applied]); // eslint-disable-line
  if(!s.checkout)return null;
  const close=()=>{s.setCheckout(false);setDone(null);setErr("");setApplied("");setCoupon("");setAutoCode("");setShowCoupon(false);};
  const submit=async()=>{ setErr("");
@@ -158,7 +174,7 @@ export function CheckoutModal(){
       {pay==="bkash"&&<div className="bg-white border border-line rounded-xl p-4 mt-3 bn text-[14px] leading-relaxed">
        বিকাশ পার্সোনাল নম্বরে <b>Send Money</b> করুন: <b className="text-deep">{bkashNumber}</b> — তারপর TrxID দিন।
        <input className="input mt-3" value={f.bkash_trxid} onChange={e=>setF({...f,bkash_trxid:e.target.value})} placeholder="TrxID (e.g. 9HX7K2LMNP)"/></div>}
-      {pay==="online"&&<p className="bn text-[13.5px] text-ink/60 bg-white border border-line rounded-xl p-4 mt-3">অর্ডার নিশ্চিত হওয়ার পর নিরাপদ পেমেন্ট লিংক পাঠানো হবে। ২.৫% গেটওয়ে ফি মোটের সঙ্গে যোগ হয়েছে।</p>}</section>}
+      {pay==="online"&&<p className="bn text-[13.5px] text-ink/60 bg-white border border-line rounded-xl p-4 mt-3">অর্ডার নিশ্চিত হওয়ার পর নিরাপদ পেমেন্ট লিংক পাঠানো হবে। {PAY.find(x=>x.id==="online")?.pct??2.5}% গেটওয়ে ফি মোটের সঙ্গে যোগ হয়েছে।</p>}</section>}
      <section className="bg-mint/70 border border-bright/20 rounded-2xl p-5">
       <h4 className="bn font-bold text-deep">অটো রি-অর্ডার <span className="text-ink/50 font-normal text-sm">— শেষ হওয়ার আগেই আবার পৌঁছে যাবে</span></h4>
       <div className="flex flex-wrap gap-2.5 mt-3.5">{[1,2,3].map(m=><button key={m} onClick={()=>setReorder(reorder===m?null:m)} className={`bn px-4.5 px-4 py-2.5 rounded-full border-2 font-semibold text-[14px] bg-white ${reorder===m?"border-mustard shadow-[0_0_0_3px_#f2a90022]":"border-line"}`}>প্রতি {"১২৩"[m-1]} মাসে</button>)}
@@ -183,7 +199,7 @@ export function CheckoutModal(){
       {applied&&discount>0&&<p className="bn text-sm text-[#15803D] font-semibold mt-2.5 bg-[#e8f7ef] border border-[#cfe8d8] rounded-xl px-3.5 py-2.5">✓ {applied} — {taka(discount)} ছাড় প্রয়োগ হয়েছে{applied===autoCode?" (আপনার ক্লেইম করা কুপন, অটো-অ্যাপ্লাই)":""}
         <button onClick={()=>{setApplied("");setCoupon("");setAutoCode("")}} className="underline text-ink/55 ml-2">সরান</button></p>}</div>
      <dl className="bn text-[14.5px] space-y-2.5 mt-6 pt-5 border-t border-dashed border-line">
-      <div className="flex justify-between"><dt className="text-ink/65">সাবটোটাল</dt><dd className="font-semibold">{taka(subtotal)}</dd></div>
+      <div className="flex justify-between"><dt className="text-ink/65">সাবটোটাল</dt><dd className="font-semibold">{taka(shownSubtotal)}</dd></div>
       {discount>0&&<div className="flex justify-between text-bright"><dt>ছাড়</dt><dd className="font-semibold">− {taka(discount)}</dd></div>}
       <div className="flex justify-between"><dt className="text-ink/65">ডেলিভারি চার্জ</dt><dd className="font-semibold">{ship?taka(shipFee):<span className="text-ink/40 text-[13px]">এলাকা বাছুন</span>}</dd></div>
       {fee>0&&<div className="flex justify-between"><dt className="text-ink/65">লেনদেন ফি ({pct}%)</dt><dd className="font-semibold">{taka(fee)}</dd></div>}

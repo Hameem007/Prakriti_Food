@@ -5,7 +5,7 @@ import { api, patch, post, taka } from "@/lib/api";
 import { useFetch, useStore } from "./store";
 import { ApiDown, Crumbs, Empty, Heading, Icon } from "./ui";
 
-export const StatusPill=({s}:{s:string})=>{const m:Record<string,[string,string]>={pending:["অপেক্ষমাণ","bg-mustard/20 text-mustard-d"],confirmed:["নিশ্চিত","bg-mint text-deep"],on_hold:["স্থগিত","bg-slate-200 text-slate-700"],processing:["প্রস্তুত হচ্ছে","bg-blue-50 text-blue-700"],shipped:["পথে আছে","bg-purple-50 text-purple-700"],delivered:["ডেলিভারি হয়েছে","bg-bright/15 text-bright"],cancelled:["বাতিল","bg-red-50 text-order"],active:["চালু","bg-bright/15 text-bright"],paused:["বিরত","bg-mustard/20 text-mustard-d"]};
+export const StatusPill=({s}:{s:string})=>{const m:Record<string,[string,string]>={pending:["অপেক্ষমাণ","bg-mustard/20 text-mustard-d"],confirmed:["নিশ্চিত","bg-mint text-deep"],on_hold:["স্থগিত","bg-slate-200 text-slate-700"],processing:["প্রস্তুত হচ্ছে","bg-blue-50 text-blue-700"],shipped:["পথে আছে","bg-purple-50 text-purple-700"],delivered:["ডেলিভারি হয়েছে","bg-bright/15 text-bright"],cancelled:["বাতিল","bg-red-50 text-order"],active:["চালু","bg-bright/15 text-bright"],paused:["বিরত","bg-mustard/20 text-mustard-d"],expired:["মেয়াদ শেষ","bg-red-50 text-order"],new:["নতুন","bg-mustard/20 text-mustard-d"],contacted:["যোগাযোগ হয়েছে","bg-blue-50 text-blue-700"],done:["সম্পন্ন","bg-bright/15 text-bright"]};
  const [l,c]=m[s?.toLowerCase()]||[s,"bg-cream text-ink/70"];return <span className={`bn text-[12px] font-bold px-3 py-1 rounded-full ${c}`}>{l}</span>};
 export function OrderCard({o}:{o:any}){
  const steps=["pending","confirmed","processing","shipped","delivered"];const at=Math.max(0,steps.indexOf((o.status||"pending").toLowerCase()));

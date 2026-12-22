@@ -151,7 +151,46 @@ for path in ("/admin/orders", "/admin/customers", "/admin/subscriptions", "/admi
              "/admin/blog", "/admin/coupons", "/admin/leads", "/admin/categories", "/admin/products"):
     sc, data = call("GET", path, token=atok)
     check(f"GET {path}", sc == 200 and isinstance(data, list), len(data) if isinstance(data, list) else data)
-no, _ = call("GET", "/admin/stats"); check("admin needs auth", no == 403)
+no, _ = call("GET", "/admin/stats"); check("admin needs auth", no == 401)
+cust, _ = call("GET", "/admin/stats", token=tok); check("customer is not admin", cust == 403)
+
+# --- regressions (bug-fix pass) ---
+np, _ = call("GET", f"/orders/track?order_number={order['order_number']}")
+check("track needs phone", np == 400, np)
+dup, _ = call("POST", "/admin/coupons", {"code": "welcome10", "value": 5}, token=atok)
+check("duplicate coupon 400", dup == 400, dup)
+blank, _ = call("POST", "/admin/coupons", {"code": " ", "value": 5}, token=atok)
+check("blank coupon 400", blank == 400, blank)
+over, _ = call("POST", "/admin/coupons", {"code": "OVER", "type": "percent", "value": 150}, token=atok)
+check("percent > 100 rejected", over == 400, over)
+_, kh3 = call("GET", "/products/sundarban-khalisha-honey")
+_, edited = call("PATCH", f"/admin/products/{kh3['id']}",
+                 {"category_slug": kh3["category"]["slug"], "price": 1499, "stock": 40}, token=atok)
+check("admin price/stock edit applies", edited["price"] == 1499
+      and [v for v in edited["variants"] if v["is_default"]][0]["stock"] == 40
+      and set(edited["categories"]) == set(kh3["categories"]), (edited["price"], edited["categories"]))
+call("PATCH", f"/admin/products/{kh3['id']}", {"price": dv["price"]}, token=atok)
+b1, p1 = call("POST", "/admin/blog", {"title": "", "title_bn": "পরীক্ষা"}, token=atok)
+b2, p2 = call("POST", "/admin/blog", {"title": "", "title_bn": "পরীক্ষা ২"}, token=atok)
+check("blog without English title x2", b1 == b2 == 201 and p1["slug"] != p2["slug"], (b1, b2))
+for p in (p1, p2):
+    if isinstance(p, dict) and p.get("id"):
+        call("DELETE", f"/admin/blog/{p['id']}", token=atok)
+_, before = call("GET", "/products/sundarban-khalisha-honey")
+s0 = [v for v in before["variants"] if v["id"] == dv["id"]][0]["stock"]
+call("PATCH", f"/admin/orders/{order['id']}", {"status": "cancelled"}, token=atok)
+_, after = call("GET", "/products/sundarban-khalisha-honey")
+check("cancel restores stock", [v for v in after["variants"] if v["id"] == dv["id"]][0]["stock"] == s0 + 1)
+call("PATCH", f"/admin/orders/{order['id']}", {"status": "pending"}, token=atok)
+_, again = call("GET", "/products/sundarban-khalisha-honey")
+check("un-cancel takes stock again", [v for v in again["variants"] if v["id"] == dv["id"]][0]["stock"] == s0)
+_, otp3 = call("POST", "/auth/otp/request", {"phone": "01755555555"})
+for _i in range(5):
+    call("POST", "/auth/otp/verify", {"phone": "01755555555", "code": "x"})
+burned, _ = call("POST", "/auth/otp/verify", {"phone": "01755555555", "code": otp3["demo_code"]})
+check("OTP dies after 5 wrong guesses", burned == 401, burned)
+again_code, _ = call("POST", "/auth/otp/request", {"phone": "01755555555"})
+check("OTP resend cooldown", again_code == 429, again_code)
 
 print("\n" + ("ALL PASS" if not fails else f"FAILURES: {fails}"))
 sys.exit(1 if fails else 0)
